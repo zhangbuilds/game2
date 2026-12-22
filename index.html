@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101820">
+<title>zhangbuilds — Snake Arcade</title>
+<style>
+:root{color-scheme:dark;--bg:#101820;--panel:#182630;--green:#9cff57;--muted:#9aabb5;--red:#ff647c}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at top,#203541,#101820 65%);color:#eaf3f5;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;display:flex;justify-content:center;align-items:center;padding:18px}
+main{width:min(100%,520px)}header{text-align:center;margin-bottom:14px}h1{margin:0;color:var(--green);font-size:clamp(27px,7vw,38px);letter-spacing:3px;text-shadow:3px 3px 0 #355b32}header p{margin:7px 0 0;color:var(--muted);font-size:12px;letter-spacing:2px}
+.panel{background:rgba(24,38,48,.94);border:2px solid #35505c;border-radius:12px;padding:14px;box-shadow:0 12px 40px #0007}
+.stats{display:flex;justify-content:space-between;gap:8px;margin-bottom:12px}.stat{flex:1;text-align:center;background:#0d171e;border:1px solid #30444e;border-radius:8px;padding:8px}.stat small{display:block;color:var(--muted);font-size:10px;margin-bottom:4px}.stat strong{color:var(--green);font-size:20px}
+.gamewrap{position:relative;border:3px solid #526c65;border-radius:5px;background:#0b1418;overflow:hidden;line-height:0}canvas{display:block;width:100%;height:auto;image-rendering:pixelated;touch-action:none}
+.overlay{position:absolute;inset:0;background:#081116d9;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;line-height:1.5}.overlay.hidden{display:none}.overlay strong{font-size:24px;color:var(--green);margin-bottom:8px}.overlay span{color:#c1d0d5;font-size:12px}
+.actions{display:flex;gap:9px;margin-top:12px}.btn{flex:1;border:1px solid #58716e;border-radius:7px;background:#243b42;color:#f1f7f4;padding:11px 8px;font:inherit;font-size:12px;cursor:pointer}.btn.primary{background:var(--green);border-color:var(--green);color:#13200f;font-weight:bold}.btn:active,.pad button:active{transform:scale(.96)}
+.controls{display:flex;justify-content:center;margin:14px auto 2px}.pad{display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,44px);gap:5px}.pad button{border:1px solid #58716e;border-radius:8px;background:#243b42;color:#eaf3f5;font-size:19px;touch-action:manipulation}.pad .up{grid-column:2}.pad .left{grid-column:1;grid-row:2}.pad .down{grid-column:2;grid-row:2}.pad .right{grid-column:3;grid-row:2}
+.hint{text-align:center;color:var(--muted);font-size:10px;line-height:1.6;margin:10px 0 0}.brand{text-align:center;color:#70858e;font-size:10px;margin-top:12px;letter-spacing:1px}
+</style>
+</head>
+<body>
+<main>
+<header><h1>SNAKE ARCADE</h1><p>AN AI-BUILT MINI GAME BY ZHANGBUILDS</p></header>
+<section class="panel">
+<div class="stats"><div class="stat"><small>SCORE</small><strong id="score">0</strong></div><div class="stat"><small>BEST</small><strong id="best">0</strong></div><div class="stat"><small>LEVEL</small><strong id="level">1</strong></div></div>
+<div class="gamewrap">
+<canvas id="game" width="400" height="400" aria-label="Snake game"></canvas>
+<div class="overlay" id="overlay"><strong id="overlayTitle">READY?</strong><span id="overlayText">Eat the glowing food. Don't hit the walls or yourself.</span></div>
+</div>
+<div class="actions"><button class="btn primary" id="start">START GAME</button><button class="btn" id="pause">PAUSE</button><button class="btn" id="restart">RESTART</button></div>
+<div class="controls" aria-label="Touch controls"><div class="pad">
+<button class="up" data-dir="up" aria-label="Up">▲</button><button class="left" data-dir="left" aria-label="Left">◀</button><button class="down" data-dir="down" aria-label="Down">▼</button><button class="right" data-dir="right" aria-label="Right">▶</button>
+</div></div>
+<p class="hint">PHONE: use the arrow buttons · DESKTOP: use ← ↑ → ↓ or WASD<br>Eat food to grow. Every 5 foods increases the speed.</p>
+</section><div class="brand">BUILD · PLAY · REPEAT</div>
+</main>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),N=20,C=20;
+const $=id=>document.getElementById(id);
+let snake,dir,next,food,score,best,level,timer,running=false,paused=false,over=false;
+best=Number(localStorage.getItem('zhangbuilds-snake-best')||0);$('best').textContent=best;
+function reset(){snake=[{x:9,y:10},{x:8,y:10},{x:7,y:10}];dir={x:1,y:0};next={...dir};score=0;level=1;placeFood();running=false;paused=false;over=false;clearInterval(timer);update();draw();show('READY?',"Eat the glowing food. Don't hit the walls or yourself.");$('start').textContent='START GAME'}
+function placeFood(){do{food={x:Math.floor(Math.random()*N),y:Math.floor(Math.random()*N)}}while(snake.some(p=>p.x===food.x&&p.y===food.y))}
+function update(){$('score').textContent=score;$('best').textContent=best;$('level').textContent=level}
+function show(title,msg){$('overlayTitle').textContent=title;$('overlayText').textContent=msg;$('overlay').classList.remove('hidden')}
+function hide(){$('overlay').classList.add('hidden')}
+function draw(){ctx.fillStyle='#0b1418';ctx.fillRect(0,0,400,400);ctx.strokeStyle='#17272b';ctx.lineWidth=1;for(let i=0;i<=N;i++){ctx.beginPath();ctx.moveTo(i*C,0);ctx.lineTo(i*C,400);ctx.stroke();ctx.beginPath();ctx.moveTo(0,i*C);ctx.lineTo(400,i*C);ctx.stroke()}
+ctx.fillStyle='#ff647c';ctx.shadowColor='#ff647c';ctx.shadowBlur=14;ctx.fillRect(food.x*C+4,food.y*C+4,12,12);ctx.shadowBlur=0;
+snake.forEach((p,i)=>{ctx.fillStyle=i===0?'#d4ff9e':'#79d84b';ctx.fillRect(p.x*C+2,p.y*C+2,16,16);if(i===0){ctx.fillStyle='#19301a';ctx.fillRect(p.x*C+5,p.y*C+6,3,3);ctx.fillRect(p.x*C+12,p.y*C+6,3,3)}})}
+function tick(){dir={...next};const head={x:snake[0].x+dir.x,y:snake[0].y+dir.y};const eating=head.x===food.x&&head.y===food.y;const body=eating?snake:snake.slice(0,-1);if(head.x<0||head.y<0||head.x>=N||head.y>=N||body.some(p=>p.x===head.x&&p.y===head.y)){gameOver();return}snake.unshift(head);if(eating){score+=10;if(score>best){best=score;localStorage.setItem('zhangbuilds-snake-best',best)}const newLevel=Math.floor(score/50)+1;if(newLevel!==level){level=newLevel;startTimer()}placeFood()}else snake.pop();update();draw()}
+function startTimer(){clearInterval(timer);timer=setInterval(tick,Math.max(65,145-(level-1)*12))}
+function start(){if(over)reset();if(!running){running=true;paused=false;hide();$('start').textContent='PLAYING';startTimer()}}
+function pause(){if(!running)return;clearInterval(timer);running=false;paused=true;show('PAUSED','Press PLAY to continue.');$('start').textContent='RESUME'}
+function gameOver(){clearInterval(timer);running=false;over=true;$('start').textContent='PLAY AGAIN';show('GAME OVER','Final score: '+score+' · Tap PLAY AGAIN to try once more.')}
+function setDirection(d){const dirs={up:{x:0,y:-1},down:{x:0,y:1},left:{x:-1,y:0},right:{x:1,y:0}};const v=dirs[d];if(v&&!(v.x===-dir.x&&v.y===-dir.y))next=v;if(!running&&!over)start()}
+$('start').addEventListener('click',start);$('pause').addEventListener('click',pause);$('restart').addEventListener('click',reset);
+document.querySelectorAll('[data-dir]').forEach(b=>{b.addEventListener('pointerdown',e=>{e.preventDefault();setDirection(b.dataset.dir)})});
+document.addEventListener('keydown',e=>{const map={ArrowUp:'up',w:'up',W:'up',ArrowDown:'down',s:'down',S:'down',ArrowLeft:'left',a:'left',A:'left',ArrowRight:'right',d:'right',D:'right'};if(map[e.key]){e.preventDefault();setDirection(map[e.key])}if(e.key===' '){e.preventDefault();running?pause():start()}});
+reset();
+})();
+</script>
+</body>
+</html>
